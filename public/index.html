@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRIME GP · 六语言 128 位大数分解与进阶算法实验室</title>
+  <meta name="description" content="C / Rust / Java / JavaScript / Python / x86-64 汇编 128 位最优算法与硬件指令加速大数分解实验室（含 ECM / P-1 进阶实验室）" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1224'/%3E%3Cpath d='M32 8L52 19v26L32 56 12 45V19z' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23facc15'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-scene" aria-hidden="true">
+    <div class="aurora aurora-a"></div>
+    <div class="aurora aurora-b"></div>
+    <div class="aurora aurora-c"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M24 4L42 14v20L24 44 6 34V14L24 4z" stroke="url(#lg1)" stroke-width="2.5" fill="rgba(56,189,248,0.08)"/>
+          <path d="M24 12l11 6.2v11.6L24 36l-11-6.2V18.2L24 12z" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <circle cx="24" cy="24" r="4.5" fill="#facc15"/>
+          <path d="M24 4v8M42 14l-7 4M6 14l7 4" stroke="#38bdf8" stroke-width="1.5"/>
+          <defs><linearGradient id="lg1" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title-row">
+          <h1 class="brand-title">PRIME <span class="grad-text">GP</span></h1>
+          <span class="brand-badge v2-badge">六语言 · 128 位旗舰 v2</span>
+        </div>
+        <p class="brand-sub">C · Rust · Java · JavaScript · Python · x86-64 汇编 —— 最优算法 × CPU 高级指令加速大数分解实验室</p>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="env-chip" title="处理器与逻辑线程数">
+        <span class="chip-dot green"></span>
+        <span id="envCpu">读取 CPU 信息...</span>
+      </div>
+      <div class="engine-legend" title="程序编译与执行方式分类">
+        <span class="el-item aot"><i></i>AOT 机器码：C / Rust / 汇编</span>
+        <span class="el-item jit"><i></i>JIT 编译：Java / JS</span>
+        <span class="el-item interp"><i></i>解释 + GMP：Python</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="btnOpenSource" title="查看六份源代码与实验方法论">
+        <span class="btn-ico">&lt;/&gt;</span> 源码与原理
+      </button>
+      <button class="btn btn-ghost" id="btnBuildModal">
+        <span class="status-pip" id="buildStatusPip"></span> 构建状态
+      </button>
+      <button class="btn btn-ghost" id="btnHistoryModal">历史战绩</button>
+      <div class="dropdown">
+        <button class="btn btn-outline" id="btnExportToggle">导出报告 ▾</button>
+        <div class="dropdown-menu hidden" id="exportMenu">
+          <button id="btnExportHtml">导出精美 HTML 报告</button>
+          <button id="btnExportJson">导出完整 JSON 数据</button>
+          <button id="btnCopySummaryText">复制成绩对比文本</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="quick-nav glass-card" aria-label="快速导航">
+      <span class="qn-label">快速直达</span>
+      <a href="#deckTop" class="qn-link">🏁 巅峰对决主赛场</a>
+      <a href="#consolesSection" class="qn-link">🎮 六语言独立控制台</a>
+      <a href="#algoLabSection" class="qn-link qn-lab">🚀 进阶算法实验室 <span class="qn-new">NEW</span></a>
+      <a href="#sweepSection" class="qn-link">🧪 经典规模扫描</a>
+    </nav>
+
+    <!-- 01 + 02 Control Deck -->
+    <section class="control-deck" id="deckTop">
+      <div class="deck-main glass-card">
+        <div class="card-head">
+          <div class="head-left">
+            <span class="step-num">01</span>
+            <h2>选择挑战目标</h2>
+            <span class="muted-sm">上限 128 位十进制整数（512 位 Montgomery 全宽支持）</span>
+          </div>
+          <div class="target-meta-pills">
+            <span class="meta-pill" id="targetDigitsPill">128 位</span>
+            <span class="meta-pill alt" id="targetBitsPill">425 bit</span>
+          </div>
+        </div>
+
+        <div class="preset-group-bar" id="presetGroupTabs">
+          <button class="pg-tab active" data-pg="128">128 位进阶专区（新）</button>
+          <button class="pg-tab" data-pg="classic">经典 30~100 位</button>
+          <button class="pg-tab" data-pg="all">全部预设</button>
+        </div>
+        <div class="preset-grid pg-cols-5" id="presetGrid">
+          <!-- preset cards injected by JS -->
+        </div>
+
+        <div class="custom-n-wrap">
+          <div class="custom-n-head">
+            <label for="numberInput" class="field-label">自定义大数 N <span class="muted-sm">（粘贴你自己的整数，或点击上方预设填入）</span></label>
+            <button class="btn btn-xs btn-ghost" id="btnToggleGenerator">🎲 随机生成器</button>
+          </div>
+          <textarea id="numberInput" class="number-input mono" rows="2" spellcheck="false" maxlength="180"></textarea>
+
+          <div class="generator-panel hidden" id="generatorPanel">
+            <div class="gen-grid">
+              <label>总十进制位数
+                <select id="genDigits" class="select">
+                  <option value="30">30 位</option>
+                  <option value="50">50 位</option>
+                  <option value="60">60 位</option>
+                  <option value="80">80 位</option>
+                  <option value="100">100 位</option>
+                  <option value="110">110 位</option>
+                  <option value="120">120 位</option>
+                  <option value="128" selected>128 位（拉满上限）</option>
+                </select>
+              </label>
+              <label>小素因子位数（决定 Pollard 难度）
+                <select id="genSmallDigits" class="select">
+                  <option value="9">约 9 位（轻松，毫秒~几十毫秒）</option>
+                  <option value="10">约 10 位（轻快）</option>
+                  <option value="11">约 11 位（标准）</option>
+                  <option value="12" selected>约 12 位（进阶）</option>
+                  <option value="13">约 13 位（硬核，auto/ECM 适合）</option>
+                  <option value="14">约 14 位（挑战 Pollard 极限）</option>
+                </select>
+              </label>
+              <label>因子结构
+                <select id="genStructure" class="select">
+                  <option value="smallPlusLarge" selected>小素因子 × 大素数（保证易分解且位数拉满）</option>
+                  <option value="balanced">多个小素因子（因子更丰富）</option>
+                  <option value="prime">纯大素数（秒判，测试模幂吞吐）</option>
+                </select>
+              </label>
+              <label>随机种子（留空则随机）
+                <input id="genSeed" class="input mono" placeholder="如 20261229" />
+              </label>
+            </div>
+            <div class="gen-actions">
+              <button class="btn btn-sm btn-primary-soft" id="btnGenerateCustom">生成精确位数的测试数</button>
+              <span class="muted-xs" id="genStatusHint">原理：先构造若干个可控位数的小素数，再在精确区间中找一个大素数相乘，保证结果恰好是目标十进制位数。</span>
+            </div>
+          </div>
+
+          <div class="custom-n-foot">
+            <div class="n-preview mono" id="numberPreview" title="四位分组预览"></div>
+            <span class="valid-badge" id="numberValidity">✓ 格式有效</span>
+          </div>
+          <div class="difficulty-note" id="difficultyNote"></div>
+        </div>
+      </div>
+
+      <aside class="deck-side glass-card">
+        <div class="card-head">
+          <div class="head-left">
+            <span class="step-num">02</span>
+            <h2>赛制与编译方式</h2>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label-row">
+            <span class="field-label">参赛语言与预热设置</span>
+            <div class="mini-links">
+              <button class="link-btn" id="btnSelectAllLangs">全选</button>
+              <span class="muted-xs">|</span>
+              <button class="link-btn" id="btnSelectNativeLangs">仅 AOT 三强</button>
+            </div>
+          </div>
+          <div class="lang-select-grid" id="langSelectGrid"></div>
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">分解算法策略 <span class="muted-xs">（v2 不要求步数对齐）</span></span>
+          <select id="algoSelect" class="select">
+            <option value="auto" selected>最优混合策略 auto（P-1 + Pollard + ECM 自由分流）</option>
+            <option value="pollard">纯 Pollard-Brent ρ（调优批大小 m，不用 P-1/ECM）</option>
+            <option value="ecm">椭圆曲线 ECM 主攻（Stage 1 + Stage 2 BSGS）</option>
+            <option value="pminus1">Pollard p-1 优先（默认 B1=10 万，剩余回退 Pollard）</option>
+          </select>
+          <div class="muted-xs" id="algoModeHint" style="margin-top:6px;line-height:1.5">v2 规则：允许各语言自选批大小与最优算法组合，不强求 Pollard 步数相同；后端仍严格核验每个因子为素数且乘积等于 N。</div>
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">测试轮数 <span class="muted-xs">（多轮抗抖动，取中位数）</span></span>
+          <div class="seg-group" id="roundsSeg">
+            <button data-rounds="1" class="seg-btn">1 轮</button>
+            <button data-rounds="3" class="seg-btn active">3 轮</button>
+            <button data-rounds="5" class="seg-btn">5 轮</button>
+            <button data-rounds="7" class="seg-btn">7 轮</button>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">出场方式</span>
+          <div class="mode-cards" id="modeCards">
+            <button class="mode-card active" data-mode="sequential">
+              <div class="mode-title">🔬 科学交替赛</div>
+              <div class="mode-desc">单进程独占 CPU，拉丁方轮换出场顺序，避免 6 进程争抢 CPU 导致失真（推荐）</div>
+            </button>
+            <button class="mode-card" data-mode="parallel">
+              <div class="mode-title">⚡ 同屏并行竞速</div>
+              <div class="mode-desc">6 个进程同时开跑，视觉刺激；但 CPU 核心争抢会影响计时，适合娱乐演示</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="two-col-fields">
+          <div class="field-block">
+            <span class="field-label">基准统计口径</span>
+            <select id="baselineMetricSelect" class="select">
+              <option value="median" selected>中位耗时（稳健）</option>
+              <option value="min">最快单次耗时</option>
+              <option value="mean">平均耗时</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <span class="field-label">单次超时保护</span>
+            <select id="timeoutSelect" class="select">
+              <option value="30000">30 秒</option>
+              <option value="60000">60 秒</option>
+              <option value="90000" selected>90 秒</option>
+              <option value="120000">120 秒</option>
+              <option value="300000">300 秒</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn btn-race" id="btnStart">
+            <span class="race-flag">🏁</span> 开始巅峰对决
+          </button>
+          <button class="btn btn-danger-outline hidden" id="btnCancel">⏹ 终止</button>
+        </div>
+        <div class="session-status-bar">
+          <span class="ss-dot" id="sessionDot"></span>
+          <span id="sessionStatusText">就绪 · 选择目标后点击开始</span>
+          <span class="mono muted-xs" id="sessionElapsedText"></span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Build warning banner -->
+    <div class="build-banner hidden" id="buildBanner">
+      <div>
+        <strong>部分原生程序尚未就绪</strong>
+        <span id="buildBannerText"></span>
+      </div>
+      <div class="flex-gap">
+        <button class="btn btn-sm btn-primary" id="btnQuickBuildMissing">一键编译缺失程序</button>
+        <button class="btn btn-sm btn-ghost" id="btnBuildBannerDetail">查看编译日志</button>
+      </div>
+    </div>
+
+    <!-- Live Race Track -->
+    <section class="glass-card race-card" id="raceCard">
+      <div class="card-head">
+        <div class="head-left">
+          <span class="step-num">LIVE</span>
+          <h2>实时赛道与轮次矩阵</h2>
+          <span class="race-state-pill idle" id="raceStatePill">待发车</span>
+        </div>
+        <div class="race-head-right">
+          <div class="round-progress-dots" id="roundProgressDots"></div>
+          <span class="muted-xs" id="raceOrderHint">科学交替：每轮轮换首发位置</span>
+        </div>
+      </div>
+
+      <div class="race-layout">
+        <div class="lanes-wrap" id="lanesWrap">
+          <!-- lanes injected -->
+        </div>
+        <div class="matrix-wrap">
+          <div class="sub-card-title">轮次成绩热力矩阵 <span class="muted-xs">（单位 ms，越绿越快）</span></div>
+          <div class="matrix-scroll">
+            <table class="round-matrix" id="roundMatrix">
+              <!-- dynamic -->
+            </table>
+          </div>
+          <div class="matrix-legend">
+            <span>相对本轮最快：</span>
+            <div class="gradient-bar"></div>
+            <div class="legend-labels"><span>1.0× 最快</span><span>×3</span><span>×10+</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="resultsSection" class="results-section hidden">
+      <div class="baseline-banner" id="baselineBanner"></div>
+
+      <div class="podium-wrap glass-card">
+        <div class="card-head compact">
+          <div class="head-left">
+            <h2>🏆 领奖台</h2>
+            <span class="muted-sm" id="podiumSubtitle"></span>
+          </div>
+          <div class="view-toggle" id="ratioViewToggle">
+            <button class="vt-btn active" data-vt="ratio">耗时倍数 (×N)</button>
+            <button class="vt-btn" data-vt="percent">相对速度 (%)</button>
+          </div>
+        </div>
+        <div class="podium" id="podiumBox"></div>
+      </div>
+
+      <div class="stat-cards-grid" id="verifyCards"></div>
+
+      <div class="glass-card table-card">
+        <div class="card-head">
+          <div class="head-left">
+            <h2>完整成绩排行榜</h2>
+            <span class="muted-sm">点击任意行查看逐轮成绩、素因子明细与原始 JSON</span>
+          </div>
+          <div class="head-right muted-xs" id="tableTimestamp"></div>
+        </div>
+        <div class="table-scroll">
+          <table class="leaderboard-table" id="leaderboardTable">
+            <thead>
+              <tr>
+                <th data-sort="rank" class="sortable">排名</th>
+                <th>语言与执行引擎</th>
+                <th data-sort="metric" class="sortable">核心分解耗时</th>
+                <th data-sort="ratio" class="sortable">相对倍数</th>
+                <th>每轮成绩走势</th>
+                <th data-sort="cv" class="sortable">稳定性 CV</th>
+                <th data-sort="external" class="sortable">端到端耗时 (外测)</th>
+                <th data-sort="throughput" class="sortable">单步 / 算法信息</th>
+                <th>校验</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="glass-card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h3>耗时与相对倍数对比</h3>
+              <p class="muted-xs">金色参考线为当前最快基准</p>
+            </div>
+            <button class="btn btn-xs btn-ghost" id="btnToggleLogBar">对数刻度：关</button>
+          </div>
+          <div class="chart-box" id="chartRatioBar"></div>
+        </div>
+
+        <div class="glass-card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h3>多轮成绩走势</h3>
+              <p class="muted-xs">观察 JIT 预热后加速或 GC 抖动（AOT 通常更平稳）</p>
+            </div>
+          </div>
+          <div class="chart-box" id="chartRounds"></div>
+        </div>
+
+        <div class="glass-card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h3>三层耗时拆解：启动开销去哪了？</h3>
+              <p class="muted-xs">核心算法 vs 进程内全程 vs 外部端到端</p>
+            </div>
+            <button class="btn btn-xs btn-ghost" id="btnToggleLogThree">对数刻度：开</button>
+          </div>
+          <div class="chart-box" id="chartThreeLevels"></div>
+        </div>
+
+        <div class="glass-card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h3>单步算力吞吐榜</h3>
+              <p class="muted-xs">每秒完成的 Pollard 迭代次数（百万步/秒，未触发 Pollard 的赛道不计）</p>
+            </div>
+          </div>
+          <div class="chart-box" id="chartThroughput"></div>
+        </div>
+      </div>
+
+      <div class="glass-card factor-showcase">
+        <div class="card-head">
+          <div class="head-left">
+            <h2>🔐 分解结果与素因子宇宙</h2>
+            <span class="muted-sm" id="factorConsistencyLabel"></span>
+          </div>
+          <div class="factor-lang-tabs" id="factorLangTabs"></div>
+        </div>
+        <div class="equation-box">
+          <div class="eq-label">原始大数 N <span class="mono muted-xs" id="eqNumberMeta"></span> <button class="link-btn" id="btnCopyN">复制 N</button></div>
+          <div class="big-n mono" id="bigNDisplay"></div>
+          <div class="eq-label" style="margin-top:14px">质因分解式（含重数）<button class="link-btn" id="btnCopyProduct">复制分解式</button></div>
+          <div class="factor-chips mono" id="factorChips"></div>
+        </div>
+        <div class="factor-charts">
+          <div class="chart-box tall" id="chartFactorTreemap"></div>
+          <div class="chart-box tall" id="chartFactorHist"></div>
+        </div>
+      </div>
+
+      <div class="glass-card insights-card">
+        <div class="card-head compact">
+          <div class="head-left"><h2>💡 算力显微镜 · 数据解读</h2><span class="muted-sm">基于本次实测数据自动生成</span></div>
+        </div>
+        <div class="insights-grid" id="insightsGrid"></div>
+      </div>
+    </section>
+
+    <section class="glass-card empty-hero" id="emptyState">
+      <div class="empty-icon">
+        <svg viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="50" stroke="rgba(56,189,248,0.25)" stroke-width="2"/>
+          <circle cx="60" cy="60" r="36" stroke="rgba(167,139,250,0.3)" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text x="60" y="68" text-anchor="middle" fill="#38bdf8" font-size="22" font-family="monospace" font-weight="700">N = ∏ pᵢ</text>
+        </svg>
+      </div>
+      <h3>128 位新纪元：六位选手携最优算法与硬件指令就位</h3>
+      <p>上方默认选中 <strong>128 位 · 百二八热身</strong>（512 位 Montgomery 全宽引擎）。点击「3 轮」立即开始旗舰对决，或直接向下前往 <strong>进阶算法实验室</strong> 看 Pollard 撞墙 vs ECM 突围！</p>
+      <div class="empty-quick-actions">
+        <button class="btn btn-primary" id="btnEmptyQuickStart">⚡ 立即开始 3 轮对决</button>
+        <a href="#algoLabSection" class="btn btn-primary-soft" style="text-decoration:none;display:inline-flex;align-items:center">🚀 直达进阶算法实验室</a>
+        <button class="btn btn-ghost" id="btnEmptySource">看看它们各自怎么写的</button>
+      </div>
+    </section>
+
+    <!-- Individual language consoles -->
+    <section class="glass-card consoles-section" id="consolesSection">
+      <div class="card-head">
+        <div class="head-left">
+          <span class="step-num">06</span>
+          <h2>六语言独立控制台</h2>
+          <span class="muted-sm">按当前选择的「分解算法策略」单独调用任意一种程序分解输入的 N</span>
+        </div>
+        <span class="muted-xs" id="consoleAlgoHint">单次调用同样支持 auto / pollard / pminus1 / ecm 模式</span>
+      </div>
+      <div class="console-grid" id="consoleGrid"></div>
+    </section>
+
+    <!-- ================= ADVANCED ALGORITHM LAB ================= -->
+    <section class="algo-lab-hero glass-card" id="algoLabSection">
+      <div class="lab-hero-glow"></div>
+      <div class="card-head">
+        <div class="head-left">
+          <span class="step-num lab-step">ADV</span>
+          <h2>🚀 进阶算法实验室</h2>
+          <span class="lab-new-tag">128 位 × ECM × P-1 × 硬件指令</span>
+        </div>
+        <div class="head-right flex-gap">
+          <span class="isa-mini-pill" id="labIsaSummary">CPU 指令集检测中...</span>
+          <span class="race-state-pill idle" id="labStatusPill">实验室就绪</span>
+        </div>
+      </div>
+
+      <div class="lab-intro-strip">
+        <div class="lis-item"><strong>🧭 为什么独立建实验室？</strong> 主赛场各语言已用最优混合策略自由发挥；而在这里，你可以<strong>故意让不同数学算法同场单挑</strong>——看清 Pollard-ρ 在 20 位大素因子前撞墙、ECM 亚指数突围，以及 Pollard p-1 在光滑因子面前“作弊式”秒杀。</div>
+      </div>
+
+      <div class="lab-tabs" id="labModeTabs">
+        <button class="lt-btn active" data-labtab="battle">⚔️ 同题多算法对决</button>
+        <button class="lt-btn" data-labtab="ladder">📈 复杂度分叉实验（Pollard vs ECM）</button>
+        <button class="lt-btn" data-labtab="isa">🖥️ CPU 指令集与加速透视</button>
+      </div>
+
+      <!-- LAB TAB 1: Battle -->
+      <div class="lab-pane" id="labPaneBattle">
+        <div class="lab-sub-title">① 选择实验室专属靶题 <span class="muted-xs">（也可粘贴任意 2~128 位整数）</span></div>
+        <div class="lab-preset-row" id="labPresetRow"></div>
+        <div class="lab-custom-n">
+          <input id="labNumberInput" class="input mono lab-n-input" placeholder="在此输入或粘贴 2 ~ 10^128-1 的十进制整数（点击上方卡片可填入专属预设）" spellcheck="false" maxlength="180" />
+          <button class="btn btn-xs btn-ghost" id="btnLabCopyN">复制 N</button>
+        </div>
+        <div class="lab-preset-note" id="labPresetNote">选择上方预设查看算法考点说明。</div>
+
+        <div class="lab-config-grid">
+          <div class="lab-config-box">
+            <div class="lab-sub-title" style="margin-top:0">② 选择参赛组合（语言 × 算法）</div>
+            <div class="seg-group lab-dim-seg" id="labDimSeg">
+              <button class="seg-btn active" data-labdim="single">同语言比算法（1 语言 × 多算法）</button>
+              <button class="seg-btn" data-labdim="matrix">跨语言矩阵（多语言 × 多算法）</button>
+            </div>
+
+            <div id="labSingleLangWrap" style="margin-top:10px">
+              <label class="sweep-inline-label" style="width:100%">选择语言
+                <select id="battleFocusLang" class="select">
+                  <option value="c" selected>C（原生机器码）</option>
+                  <option value="rust">Rust（原生机器码）</option>
+                  <option value="asm">汇编 x86-64（手写机器码）</option>
+                  <option value="python">Python（解释 + gmpy2/GMP）</option>
+                  <option value="java">Java（HotSpot JIT）</option>
+                  <option value="js">JavaScript（V8 JIT BigInt）</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="labMultiLangWrap" class="hidden" style="margin-top:10px">
+              <div class="muted-xs" style="margin-bottom:6px">勾选参与的语言（单击切换）</div>
+              <div class="lab-chip-wrap" id="battleLangChips"></div>
+            </div>
+
+            <div class="muted-xs" style="margin:12px 0 6px">勾选参与对决的算法策略（点击切换）：</div>
+            <div class="lab-algo-checks" id="battleAlgoChecks">
+              <button class="algo-check-pill active" data-balgo="pollard" style="--ac:#38bdf8"><strong>Pollard-ρ</strong><span>纯 Brent 迭代</span></button>
+              <button class="algo-check-pill active" data-balgo="pminus1" style="--ac:#f59e0b"><strong>Pollard p-1</strong><span>光滑因子克星</span></button>
+              <button class="algo-check-pill active" data-balgo="ecm" style="--ac:#a78bfa"><strong>ECM 椭圆曲线</strong><span>Stage 1 + 2</span></button>
+              <button class="algo-check-pill active" data-balgo="auto" style="--ac:#34d399"><strong>auto 混合</strong><span>各语言最优编排</span></button>
+            </div>
+            <label class="py-int-toggle hidden" id="pyIntToggleWrap" style="display:none;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--text-2);cursor:pointer">
+              <input type="checkbox" id="pyIntExtraCheck" /> 额外追加 Python「纯 int 解释（不用 gmpy2）」对照组
+            </label>
+          </div>
+
+          <div class="lab-config-box">
+            <div class="lab-sub-title" style="margin-top:0">③ 超时阈值与统计参数</div>
+            <div class="gen-grid" style="grid-template-columns:1fr 1fr">
+              <label>单组合超时阈值
+                <select id="battleTimeoutSel" class="select">
+                  <option value="10000">10 秒（快速看撞墙）</option>
+                  <option value="20000" selected>20 秒（推荐）</option>
+                  <option value="30000">30 秒</option>
+                  <option value="60000">60 秒</option>
+                </select>
+              </label>
+              <label>测试轮数
+                <select id="battleRoundsSel" class="select">
+                  <option value="1" selected>1 轮（硬核题推荐）</option>
+                  <option value="2">2 轮取中位</option>
+                  <option value="3">3 轮取中位</option>
+                </select>
+              </label>
+            </div>
+            <div class="battle-est-box" id="battleEstText">当前选择 4 个组合 · 最坏总耗时约 80 秒（遇超时自动终止进程进入下一组）</div>
+            <div class="flex-gap" style="margin-top:12px">
+              <button class="btn btn-race lab-race-btn" id="btnLabBattleStart">🚀 开始算法对决</button>
+              <button class="btn btn-danger-outline hidden" id="btnLabBattleCancel">⏹ 终止实验室任务</button>
+            </div>
+            <div class="muted-xs" style="margin-top:10px;line-height:1.6">计时口径与主赛场一致（<code>kernelTimeNs</code>，预热在计时器外）。超时或未完成的分组<strong>不参与最快倍数 ×N 的分母计算</strong>，在图表与表格中单独标红显示「⏱ 超时」。</div>
+          </div>
+        </div>
+
+        <div class="lab-live-cards hidden" id="battleLiveCards"></div>
+        <div class="lab-progress-box">
+          <div class="lab-progress-head">
+            <span>📡 实时算法进度流 <span class="muted-xs">（程序 stderr 直传 FBPROG 事件 · 不打乱 stdout 计时）</span></span>
+            <span class="mono muted-xs" id="battleLiveClock"></span>
+          </div>
+          <div class="lab-progress-feed mono" id="battleProgressFeed">
+            <div class="muted-xs">尚未开始。点击「开始算法对决」后，这里会实时滚动各语言 p-1 命中和 ECM 曲线测试进度...</div>
+          </div>
+        </div>
+
+        <div id="battleResultsArea" class="hidden">
+          <div class="baseline-banner lab-battle-banner" id="battleBanner"></div>
+          <div class="glass-card-inner table-scroll">
+            <table class="leaderboard-table lab-battle-table">
+              <thead>
+                <tr>
+                  <th>排名</th>
+                  <th>参赛组合（语言 × 算法）</th>
+                  <th>实际执行的算法 / 优化</th>
+                  <th>核心分解耗时</th>
+                  <th>耗时倍数</th>
+                  <th>算法命中来源统计</th>
+                  <th>状态与核验</th>
+                </tr>
+              </thead>
+              <tbody id="battleTableBody"></tbody>
+            </table>
+          </div>
+          <div class="charts-grid" style="margin-top:16px">
+            <div class="glass-card chart-card">
+              <div class="chart-card-head"><div><h3>算法核心耗时与倍数对比</h3><p class="muted-xs">彩色为已完成者；红色半透明柱为超时（≥ 超时阈值）</p></div></div>
+              <div class="chart-box tall" id="chartLabBattleBar"></div>
+            </div>
+            <div class="glass-card chart-card">
+              <div class="chart-card-head"><div><h3>命中因子来源归因</h3><p class="muted-xs">p-1 直接抓到 / Pollard 分裂 / ECM Stage 1 / ECM Stage 2（多轮累计）</p></div></div>
+              <div class="chart-box tall" id="chartLabBattleHits"></div>
+            </div>
+          </div>
+          <div class="lab-ref-box" id="battleRefFactors"></div>
+          <div class="insights-grid" id="battleInsights" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <!-- LAB TAB 2: Ladder -->
+      <div class="lab-pane hidden" id="labPaneLadder">
+        <div class="sweep-note" style="margin-top:12px">
+          <strong>📐 一眼看穿复杂度分叉：</strong> 固定生成一批 <strong>两个素因子的精确半素数 N = p × Q</strong>，让最小素因子 p 的位数依次爬升（例如 10 → 12 → 14 → 16 → 18 位）。Pollard-ρ 的期望步数按 <code>√p</code> 增长——<strong>位数每加 2 位，工作量约翻 10 倍</strong>；而 ECM 的复杂度是 <code>L_p[1/2, √2]</code>，增长要温和得多。当 Pollard 撞上超时红线、而 ECM 曲线仍在下方延伸时，你就亲眼见证了现代密码分析与数学分治的威力！
+        </div>
+        <div class="lab-config-grid" style="margin-top:12px">
+          <div class="lab-config-box">
+            <div class="lab-sub-title" style="margin-top:0">选择参赛语言（多选，同语言内对比 Pollard 与 ECM 曲线）</div>
+            <div class="lab-chip-wrap" id="ladderLangChips" style="margin-top:8px"></div>
+            <div class="muted-xs" style="margin:12px 0 6px">选择要对比的算法线：</div>
+            <div class="lab-algo-checks" id="ladderAlgoChecks">
+              <button class="algo-check-pill active" data-lalgo="pollard" style="--ac:#f43f5e"><strong>Pollard-ρ</strong><span>预期随位数爆炸上升</span></button>
+              <button class="algo-check-pill active" data-lalgo="ecm" style="--ac:#34d399"><strong>ECM</strong><span>预期平缓爬升</span></button>
+              <button class="algo-check-pill" data-lalgo="pminus1" style="--ac:#f59e0b"><strong>P-1（含回退）</strong><span>仅特定光滑点占优</span></button>
+            </div>
+          </div>
+          <div class="lab-config-box">
+            <div class="lab-sub-title" style="margin-top:0">阶梯点与超时预算</div>
+            <div class="gen-grid" style="grid-template-columns:2fr 1fr">
+              <label>最小素因子位数阶梯（逗号分隔）
+                <input id="ladderXsInput" class="input mono" value="10,12,14,16,18" />
+              </label>
+              <label>N 的总位数
+                <select id="ladderTotalDigits" class="select">
+                  <option value="100" selected>100 位</option>
+                  <option value="120">120 位</option>
+                  <option value="128">128 位</option>
+                </select>
+              </label>
+            </div>
+            <div class="gen-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+              <label>单点超时阈值（撞墙红线）
+                <select id="ladderTimeoutSel" class="select">
+                  <option value="8000">8 秒</option>
+                  <option value="10000" selected>10 秒</option>
+                  <option value="15000">15 秒</option>
+                  <option value="20000">20 秒</option>
+                </select>
+              </label>
+              <label>快捷阶梯档位
+                <select id="ladderPresetXsSel" class="select">
+                  <option value="10,12,14,16,18" selected>标准 5 点（10~18 位）</option>
+                  <option value="10,13,16,19">跳跃 4 点（10/13/16/19）</option>
+                  <option value="12,14,16,18,20">硬核 5 点（12~20 位）</option>
+                </select>
+              </label>
+            </div>
+            <div class="flex-gap" style="margin-top:12px">
+              <button class="btn btn-race lab-race-btn" id="btnLadderStart">📈 开始复杂度阶梯实验</button>
+              <button class="btn btn-danger-outline hidden" id="btnLadderCancel">⏹ 终止扫描</button>
+            </div>
+          </div>
+        </div>
+        <div class="sweep-live-bar hidden" id="ladderLiveBar">
+          <span class="ss-dot active"></span>
+          <span id="ladderLiveText">正在初始化阶梯测试点...</span>
+          <span class="mono muted-xs" id="ladderLiveClock" style="margin-left:auto"></span>
+        </div>
+        <div class="glass-card chart-card" style="margin-top:14px">
+          <div class="chart-card-head"><div><h3>最小素因子位数 vs 核心耗时（对数纵轴）</h3><p class="muted-xs">纵轴：核心耗时 ms（对数刻度） · 红色菱形为触发超时阈值（未完成硬撞墙点）</p></div></div>
+          <div class="chart-box tall" id="chartLadderLines" style="height:430px"></div>
+        </div>
+        <div class="table-scroll" style="margin-top:14px">
+          <table class="leaderboard-table">
+            <thead><tr><th>最小素因子位数</th><th>测试点概况</th><th id="ladderThAlgo">各曲线成绩与当档冠军</th></tr></thead>
+            <tbody id="ladderTableBody"><tr><td colspan="3" class="muted-xs">点击「开始复杂度阶梯实验」后实时生成逐档成绩表。</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LAB TAB 3: ISA -->
+      <div class="lab-pane hidden" id="labPaneIsa">
+        <div class="lab-isa-head">
+          <div>
+            <h3 style="margin:0 0 6px">本机 CPU 硬件特性实时探测（CPUID）</h3>
+            <p class="muted-xs" id="isaCpuDesc">通过后端编译并运行的 CPUID 探针程序直接读取处理器功能位，不猜测。</p>
+          </div>
+          <button class="btn btn-xs btn-ghost" id="btnRefreshIsaView">刷新构建与特征信息</button>
+        </div>
+        <div class="isa-chip-grid" id="isaGrid"></div>
+        <div class="sweep-note" style="margin-top:14px">
+          <strong>🔧 为什么 C / 汇编里同时用 <code>-mbmi2 -madx</code> 和 <code>-mno-avx</code>？</strong> 之前 MinGW GCC 在开启 AVX 时生成 <code>vmovdqa %ymm0</code>（32 字节内存对齐指令），而 Windows PE 程序栈只保证 16 字节对齐，导致 Pollard 深栈帧偶发崩溃。但 <strong>BMI2（mulx）和 Intel ADX（adcx/adox）是纯标量通用寄存器指令，完全不碰 XMM/YMM 寄存器</strong>！用 <code>-march=x86-64-v2 -mtune=native -mbmi -mbmi2 -madx -mno-avx -mno-avx2</code> 编译，可以完美启用全部大数硬件加速指令且 100% 规避栈对齐隐患。
+        </div>
+        <div class="isa-lang-grid" id="isaLangCards" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- Sweep Lab -->
+    <section class="glass-card sweep-section" id="sweepSection">
+      <div class="card-head">
+        <div class="head-left">
+          <span class="step-num alt">LAB</span>
+          <h2>🧪 经典规模扫描实验室：验证复杂度定律</h2>
+        </div>
+        <span class="muted-xs" id="sweepStatusText">空闲</span>
+      </div>
+      <div class="sweep-controls">
+        <div class="sweep-mode-tabs" id="sweepModeTabs">
+          <button class="sm-tab active" data-sweep="factorDigits">
+            最小素因子位数扫描（验证 T ∝ √p 指数爆炸）
+          </button>
+          <button class="sm-tab" data-sweep="totalDigits">
+            总位数扫描（30→128 位，大数模幂与位数扩展性）
+          </button>
+        </div>
+        <div class="sweep-options">
+          <label class="sweep-inline-label">扫描点（逗号分隔）
+            <input id="sweepPointsInput" class="input mono" value="6,7,8,9,10,11,12" />
+          </label>
+          <label class="sweep-inline-label">每点轮数
+            <select id="sweepRoundsSelect" class="select">
+              <option value="1">1 轮（最快）</option>
+              <option value="2" selected>2 轮取中位</option>
+              <option value="3">3 轮取中位</option>
+            </select>
+          </label>
+          <label class="sweep-inline-label">单点超时
+            <select id="sweepTimeoutSelect" class="select">
+              <option value="30000">30s</option>
+              <option value="45000" selected>45s</option>
+              <option value="90000">90s</option>
+            </select>
+          </label>
+          <button class="btn btn-primary" id="btnSweepStart">▶ 开始规模扫描</button>
+        </div>
+      </div>
+      <div class="sweep-note" id="sweepExplainText">
+        <strong>为什么推荐做这个实验？</strong> Pollard-ρ 找到最小素因子 p 的期望迭代次数约为 <code>√p</code>。当 p 的十进制位数 d 增加 2 位时，√p 就变为原来的 <strong>10 倍</strong>！在对数纵轴上，真实耗时曲线将紧贴一条斜率为 0.5 的直线——这就是为什么两个大素数相乘的“RSA 半素数”让 Pollard 算法望尘莫及。
+      </div>
+      <div class="sweep-live-bar hidden" id="sweepLiveBar">
+        <span class="ss-dot active"></span>
+        <span id="sweepLiveText">正在扫描...</span>
+      </div>
+      <div class="sweep-charts">
+        <div class="chart-box tall" id="chartSweepLines"></div>
+        <div class="chart-box tall" id="chartSweepHeatmap"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>
+        <strong>PRIME GP · Factorization Benchmark Laboratory v2（128 位）</strong>
+        <span class="muted-xs">最优混合策略：24 固定基数 Miller-Rabin + Pollard p-1 + 调优 Pollard-Brent + ECM（Montgomery XZ 曲线 S1+S2 BSGS）</span>
+      </div>
+      <div class="muted-xs" id="footerInfo"></div>
+    </footer>
+  </main>
+
+  <!-- Source / Methodology Modal -->
+  <div class="modal-backdrop hidden" id="sourceModal">
+    <div class="modal modal-xl glass-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="sourceModalTitle">源代码与实验方法论</h2>
+          <span class="muted-xs">所有程序均在本机真实编译 / 执行，无模拟数据</span>
+        </div>
+        <button class="modal-close" data-close="sourceModal">✕</button>
+      </div>
+      <div class="source-layout">
+        <nav class="source-nav" id="sourceNav"></nav>
+        <div class="source-content" id="sourceContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Build Modal -->
+  <div class="modal-backdrop hidden" id="buildModal">
+    <div class="modal modal-lg glass-card">
+      <div class="modal-head">
+        <div><h2>构建状态与编译参数</h2><span class="muted-xs">AOT 程序编译为机器码；Java 编译字节码后由 JVM JIT；JS 由 V8 JIT；Python 解释执行 + GMP 扩展</span></div>
+        <button class="modal-close" data-close="buildModal">✕</button>
+      </div>
+      <div class="modal-body" id="buildModalBody"></div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-backdrop hidden" id="historyModal">
+    <div class="modal modal-lg glass-card">
+      <div class="modal-head">
+        <div><h2>历史战绩记录</h2><span class="muted-xs">保存在本地 data/history.json（最多保留最近 50 场正式对决）</span></div>
+        <button class="modal-close" data-close="historyModal">✕</button>
+      </div>
+      <div class="modal-body" id="historyModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-backdrop hidden" id="detailModal">
+    <div class="modal modal-lg glass-card">
+      <div class="modal-head">
+        <div><h2 id="detailModalTitle">语言详情</h2><span class="muted-xs" id="detailModalSub"></span></div>
+        <button class="modal-close" data-close="detailModal">✕</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="/vendor/echarts.min.js"></script>
+  <script src="/js/core.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/results.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "name": "prime-gp",
+  "version": "2.0.0",
+  "description": "六语言（C / Rust / Java / JavaScript / Python / x86-64 汇编）大数质因分解性能对决与进阶算法实验室：支持至 128 位、Pollard ρ / Pollard p-1 / ECM 椭圆曲线混合算法、BMI2/ADX 硬件加速与交互式 Web 可视化。",
+  "main": "server.js",
+  "license": "MIT",
+  "author": "terrytuqiang",
+  "keywords": [
+    "factorization",
+    "pollard-rho",
+    "pollard-p-1",
+    "ecm",
+    "elliptic-curve",
+    "biginteger",
+    "montgomery",
+    "nasm",
+    "bmi2",
+    "adx",
+    "benchmark",
+    "echarts"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/terrytuqiang/prime-gp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/terrytuqiang/prime-gp/issues"
+  },
+  "homepage": "https://github.com/terrytuqiang/prime-gp",
+  "scripts": {
+    "start": "node server.js --open",
+    "start:local": "node server.js",
+    "build": "node scripts/build.js",
+    "test": "node scripts/test-v2.js",
+    "test:cross": "node scripts/test-cross.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

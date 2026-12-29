@@ -1,0 +1,140 @@
+[
+  {
+    "id": "ap-pm1",
+    "name": "P-1 光滑因子乐园（22 位素因子）",
+    "tagline": "最小素因子的 p−1 高度光滑，Pollard p−1 毫秒秒杀",
+    "N": "4668792717944139254526521594534273167404107226897772013939288424720689320862038569013192812196294591",
+    "digits": 100,
+    "bits": 332,
+    "factors": [
+      "1085882124973235935847",
+      "4299539158598095899585396227729987689174823478167805012115308697032045154130153"
+    ],
+    "factorCount": 2,
+    "factorDigitsProfile": [
+      22,
+      79
+    ],
+    "showcaseAlgo": "pminus1",
+    "recommendTimeoutMs": 10000,
+    "expectedRivalNote": "p−1 最大素因子仅 1049（远小于默认 B1=100000）"
+  },
+  {
+    "id": "ap-ecm20",
+    "name": "ECM 突围（20 位大素因子）",
+    "tagline": "20 位素因子 × 约 80 位素数，Pollard-ρ 绝望、ECM 主场",
+    "N": "3727580022189497417588892509854261157658780134784074699867566911092265688761445524378417099054450263",
+    "digits": 100,
+    "bits": 331,
+    "factors": [
+      "94874626406721307463",
+      "39289535710102362711414866713700128981238730585593243853848500434200549131455601"
+    ],
+    "factorCount": 2,
+    "factorDigitsProfile": [
+      20,
+      80
+    ],
+    "structure": "semiprime",
+    "difficulty": "extreme",
+    "difficultyLabel": "硬核",
+    "ref": {
+      "rhoSteps": 0
+    },
+    "warmup": 0,
+    "seed": 555002,
+    "showcaseAlgo": "ecm",
+    "recommendTimeoutMs": 30000,
+    "expectedRivalNote": "最小素因子约 20 位，Pollard 期望步数 ~10^10"
+  },
+  {
+    "id": "ap-ecm22",
+    "name": "ECM 攻坚（22 位大素因子）",
+    "tagline": "22 位最小素因子 × 约 88 位素数，考验 ECM Stage 2 与原生模乘",
+    "N": "20529946100924688034689430086950264498099133717972554091227672695563544853308026791198898810517063877482556447",
+    "digits": 110,
+    "bits": 364,
+    "factors": [
+      "9241800953820175562867",
+      "2221422664641837309472217994943960922309754100629643701872897642061376204110296473816741"
+    ],
+    "factorCount": 2,
+    "factorDigitsProfile": [
+      22,
+      88
+    ],
+    "structure": "semiprime",
+    "difficulty": "extreme",
+    "difficultyLabel": "硬核",
+    "ref": {
+      "rhoSteps": 0
+    },
+    "warmup": 0,
+    "seed": 555003,
+    "showcaseAlgo": "ecm",
+    "recommendTimeoutMs": 60000,
+    "expectedRivalNote": "最小素因子约 22 位，需要充足 ECM 曲线预算"
+  },
+  {
+    "id": "ap-rho",
+    "name": "Pollard 甜区（12 位多因子）",
+    "tagline": "最小素因子约 12 位，纯 Pollard-ρ 速度碾压 ECM 建曲开销",
+    "N": "3839411156909845557942317719158756613514981925129994107520380155064338853205422770990034013853975047",
+    "digits": 100,
+    "bits": 331,
+    "factors": [
+      "394632409133",
+      "413341948939",
+      "511827347807",
+      "45987404999088266535134614430135541841344401097169991521850224183"
+    ],
+    "factorCount": 4,
+    "factorDigitsProfile": [
+      12,
+      12,
+      12,
+      65
+    ],
+    "structure": "smallPlusLarge",
+    "difficulty": "standard",
+    "difficultyLabel": "标准",
+    "ref": {
+      "rhoSteps": 0
+    },
+    "warmup": 0,
+    "seed": 555004,
+    "showcaseAlgo": "pollard",
+    "recommendTimeoutMs": 20000,
+    "expectedRivalNote": "小素因子场景 Pollard-ρ 主场"
+  },
+  {
+    "id": "ap-128",
+    "name": "128 位混合攻坚（13 位小因子）",
+    "tagline": "128 位含约 13 位与 14 位素因子 + 约 101 位大素因子",
+    "N": "20011559656700839440556789412532712576062690290022778563480328845449521849265721014558261014086260652481152435013750374643905869",
+    "digits": 128,
+    "bits": 423,
+    "factors": [
+      "2682646748461",
+      "82037294797781",
+      "90929775431167612080922396677361597624585539804631075988148344713813407750765430967587825723381700509"
+    ],
+    "factorCount": 3,
+    "factorDigitsProfile": [
+      13,
+      14,
+      101
+    ],
+    "structure": "smallPlusLarge",
+    "difficulty": "advanced",
+    "difficultyLabel": "进阶",
+    "ref": {
+      "rhoSteps": 0
+    },
+    "warmup": 0,
+    "seed": 555005,
+    "showcaseAlgo": "auto",
+    "recommendTimeoutMs": 60000,
+    "expectedRivalNote": "128 位多因子综合对决"
+  }
+]

@@ -1,0 +1,80 @@
+{
+  "measuredAt": "2026-12-29T14:53:00+08:00",
+  "cpu": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz (4 cores / 8 threads)",
+  "presetId": "d128-easy",
+  "digits": 128,
+  "bits": 424,
+  "algo": "auto",
+  "rounds": 3,
+  "mode": "sequential",
+  "factorsIdentical": true,
+  "allRunsVerified": true,
+  "results": [
+    {
+      "rank": 1,
+      "lang": "rust",
+      "medianKernelMs": 226.61,
+      "medianExternalMs": 488.7,
+      "timeRatio": 1,
+      "algoUsed": "混合策略 (P-1 → Pollard → ECM)",
+      "pm1HitsTotal": 3,
+      "ecmCurvesTotal": 21,
+      "warmup": 0
+    },
+    {
+      "rank": 2,
+      "lang": "c",
+      "medianKernelMs": 241.48,
+      "medianExternalMs": 458.9,
+      "timeRatio": 1.066,
+      "algoUsed": "P-1 + Pollard-Brent + ECM (hybrid)",
+      "pm1HitsTotal": 3,
+      "ecmCurvesTotal": 18,
+      "warmup": 0
+    },
+    {
+      "rank": 3,
+      "lang": "asm",
+      "medianKernelMs": 466.58,
+      "medianExternalMs": 757.2,
+      "timeRatio": 2.059,
+      "algoUsed": "Hybrid (P-1 precheck + Pollard-Brent + ECM)",
+      "pm1HitsTotal": 3,
+      "ecmCurvesTotal": 21,
+      "warmup": 0
+    },
+    {
+      "rank": 4,
+      "lang": "java",
+      "medianKernelMs": 854.89,
+      "medianExternalMs": 2572,
+      "timeRatio": 3.773,
+      "algoUsed": "Hybrid (P-1 + Pollard-Brent + ECM)",
+      "pm1HitsTotal": 3,
+      "ecmCurvesTotal": 0,
+      "warmup": 5
+    },
+    {
+      "rank": 5,
+      "lang": "python",
+      "medianKernelMs": 2004.24,
+      "medianExternalMs": 3475.3,
+      "timeRatio": 8.845,
+      "algoUsed": "混合策略 (P-1 → Pollard → ECM)",
+      "pm1HitsTotal": 3,
+      "ecmCurvesTotal": 0,
+      "warmup": 0
+    },
+    {
+      "rank": 6,
+      "lang": "js",
+      "medianKernelMs": 2184.03,
+      "medianExternalMs": 6704.1,
+      "timeRatio": 9.638,
+      "algoUsed": "混合策略 (P-1 → Pollard)",
+      "pm1HitsTotal": 3,
+      "ecmCurvesTotal": 0,
+      "warmup": 4
+    }
+  ]
+}
